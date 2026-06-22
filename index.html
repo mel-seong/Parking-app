@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나 여기있어</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f5f5; color: #1F2937; }
+    
+    .header { background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%); color: white; padding: 2rem; text-align: center; }
+    .header h1 { font-size: 28px; margin-bottom: 8px; }
+    
+    .container { padding: 1.5rem; padding-bottom: 100px; max-width: 600px; margin: 0 auto; }
+    .section { margin-bottom: 2rem; }
+    .section h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    
+    .photo-label { display: block; padding: 2rem; border: 2px dashed #667EEA; border-radius: 16px; background: #F3F4F6; color: #667EEA; cursor: pointer; text-align: center; margin-bottom: 12px; font-weight: 600; }
+    .photo-label div { font-size: 44px; margin-bottom: 8px; }
+    #photoInput { display: none; }
+    
+    .input-field { margin-bottom: 12px; }
+    .input-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .input-field input { width: 100%; padding: 12px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; }
+    
+    .btn { width: 100%; padding: 16px; background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+    
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #E5E7EB; display: flex; }
+    .tab-btn { flex: 1; padding: 16px; border: none; cursor: pointer; font-size: 12px; font-weight: 600; color: #6B7280; background: white; }
+    .tab-btn.active { background: #667EEA; color: white; }
+    
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    #photo-preview { margin-bottom: 12px; }
+    #photo-preview img { width: 100%; border-radius: 12px; }
+    
+    .alert { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); background: white; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none; z-index: 1000; }
+    
+    .setting-box { padding: 16px; background: #F0F9FF; border-radius: 12px; border: 1px solid #E0F2FE; margin-top: 1rem; }
+    .setting-box label { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .setting-box input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+    
+    .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .color-btn { padding: 12px; border: 2px solid #DDD; border-radius: 10px; cursor: pointer; font-size: 40px; background: white; }
+    .color-btn.selected { border: 3px solid #0066FF; }
+    
+    #first-screen { background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; color: white; }
+    #first-screen.hidden { display: none; }
+    
+    /* 날짜별 박스 스타일 */
+    .date-box {
+      background: white;
+      border: 2px solid #E5E7EB;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .date-header {
+      font-weight: 700;
+      color: #667EEA;
+      margin-bottom: 1rem;
+      font-size: 14px;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid #E5E7EB;
+    }
+    
+    .records-in-date {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    
+    .record-item {
+      background: #F9FAFB;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #E5E7EB;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+      min-height: 180px;
+    }
+    
+    .record-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .record-track {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 15px 10px;
+      background: linear-gradient(180deg, #F5F5F5 0%, #FFFFFF 100%);
+      border-bottom: 2px solid #E5E7EB;
+      gap: 8px;
+    }
+    
+    .parking-space {
+      width: 50px;
+      height: 50px;
+      border: 2px solid #999;
+      border-radius: 4px;
+      background: #F9F9F9;
+    }
+    
+    .parking-space.active {
+      border: 2px solid #FFD700;
+      background: #FFFACD;
+    }
+    
+    .record-car-emoji {
+      font-size: 40px;
+      position: absolute;
+      z-index: 2;
+      cursor: pointer;
+      animation: parkingIntoSpace 4s infinite ease-in-out;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+      user-select: none;
+    }
+    
+    @keyframes parkingIntoSpace {
+      /* 시작: 오른쪽에서 출발 */
+      0% {
+        right: -30px;
+        transform: translateY(-8px) rotate(-15deg);
+      }
+      /* 접근: 주차장 쪽으로 이동 */
+      50% {
+        right: 55px;
+        transform: translateY(-4px) rotate(-8deg);
+      }
+      /* 정렬: 중앙 공간에 들어가기 */
+      75% {
+        right: 50px;
+        transform: translateY(0px) rotate(0deg);
+      }
+      /* 미세조정 */
+      85% {
+        right: 50px;
+        transform: translateY(2px) rotate(0deg);
+      }
+      /* 완료 */
+      100% {
+        right: 50px;
+        transform: translateY(0px) rotate(0deg);
+      }
+    }
+    
+    @keyframes trainMove {
+      0%, 100% { transform: translateX(-5px); }
+      50% { transform: translateX(15px); }
+    }
+    
+    /* 주차 애니메이션 */
+    
+    .record-item img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: none;
+    }
+    
+    .record-emotion { position: absolute; bottom: 6px; right: 6px; font-size: 24px; }
+    .record-car { position: absolute; bottom: 6px; left: 6px; font-size: 18px; }
+    
+    .record-detail {
+      padding: 10px;
+      font-size: 11px;
+    }
+    
+    .record-location { font-weight: 600; color: #1F2937; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .record-zone { color: #6B7280; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .record-time { color: #9CA3AF; font-size: 10px; margin-bottom: 6px; }
+    
+    .current-parking-banner {
+      background: linear-gradient(135deg, #F0F4FF 0%, #F5F1FF 100%);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      color: #333;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #E8E8FF;
+    }
+    
+    .current-parking-banner.empty {
+      background: #FAFAFA;
+      color: #999;
+      text-align: center;
+      padding: 0.8rem;
+      font-size: 13px;
+    }
+    
+    .banner-title {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 0.3rem;
+      color: #666;
+    }
+    
+    .banner-location {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      color: #333;
+    }
+    
+    .banner-zone {
+      font-size: 12px;
+      opacity: 0.75;
+      margin-bottom: 0.5rem;
+      color: #666;
+    }
+    
+    .banner-time {
+      font-size: 11px;
+      opacity: 0.7;
+      margin-bottom: 0.8rem;
+      color: #999;
+    }
+    
+    .banner-emotion {
+      font-size: 28px;
+      margin-bottom: 0.5rem;
+    }
+    
+    .current-time-display {
+      background: white;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 1rem;
+      text-align: center;
+      font-weight: 600;
+      color: #333;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border: 1px solid #F0F0F0;
+    }
+    
+    .current-time-display span {
+      font-size: 16px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 0.5px;
+      display: inline-block;
+      margin-left: 8px;
+    }
+    
+    .banner-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    
+    .banner-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    
+    .banner-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+    }
+    
+    .banner-btn-map {
+      background: #667EEA;
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+    }
+    
+    .banner-btn-map:hover {
+      background: #5568D3;
+    }
+    
+    .banner-btn-found {
+      background: #10B981;
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+    }
+    
+    .banner-btn-found:hover {
+      background: #059669;
+    }
+    
+    .banner-btn-found.completed {
+      background: #A78BFA;
+      box-shadow: 0 2px 8px rgba(167, 139, 250, 0.15);
+    }
+    
+    .banner-btn-found.completed:hover {
+      background: #9F7AEA;
+    }
+    
+    .parking-time-info {
+      background: #FFFBEB;
+      border-left: 4px solid #FCD34D;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      color: #92400E;
+    }
+    
+    .record-delete { width: 100%; padding: 4px; background: #FEE2E2; color: #DC2626; border: none; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; }
+    
+    .record-found-btn {
+      width: 100%;
+      padding: 4px;
+      background: #DCFCE7;
+      color: #22C55E;
+      border: none;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    
+    .photo-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 2000;
+      padding: 1rem;
+    }
+    
+    .photo-modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .photo-modal-content {
+      position: relative;
+      max-width: 90vw;
+      max-height: 90vh;
+    }
+    
+    .photo-modal-content img {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      max-height: 90vh;
+      object-fit: contain;
+    }
+    
+    .photo-modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      background: rgba(255, 255, 255, 0.3);
+      border: none;
+      border-radius: 50%;
+      color: white;
+      font-size: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+    }
+    
+    .photo-modal-close:hover {
+      background: rgba(255, 255, 255, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <!-- 첫 화면 -->
+  <div id="first-screen">
+    <div style="text-align: center;">
+      <div style="font-size: 100px; margin-bottom: 1rem; animation: bounce 2s infinite;" id="first-car">🚗</div>
+      <div style="font-size: 32px; font-weight: 700; margin-bottom: 0.5rem; letter-spacing: 1px;">나 여기있어</div>
+      <p style="font-size: 14px; opacity: 0.9; margin-top: 1rem; line-height: 1.6;">당신의 파킹 파트너<br>차를 주차하고 위치를 기록해주세요</p>
+    </div>
+    <button onclick="startApp()" style="margin-top: 3rem; padding: 16px 48px; background: white; color: #667EEA; border: none; border-radius: 30px; font-size: 16px; font-weight: 700; cursor: pointer;">시작하기 🚗</button>
+  </div>
+
+  <!-- 메인 앱 -->
+  <div id="main-app" class="hidden">
+    <div class="header">
+      <h1>🚗 나 여기있어</h1>
+      <p style="font-size: 13px; opacity: 0.9;">이곳에서 당신을 기다리고 있어요</p>
+    </div>
+    
+    <div class="container">
+      <!-- 탭 1: 위치 저장 -->
+      <div id="tab1" class="tab-content active">
+        <div class="section">
+          <h2>1단계 · 사진 촬영</h2>
+          <label class="photo-label">
+            <div>📸</div>
+            차량을 주차한 위치를 촬영해 주세요.
+            <input type="file" id="photoInput" accept="image/*" capture="environment">
+          </label>
+          <div id="photo-preview"></div>
+        </div>
+        
+        <div class="section">
+          <h2>2단계 · 위치 정보</h2>
+          
+          <div class="input-field">
+            <label>📍 장소 (선택)</label>
+            <input type="text" id="location" placeholder="예: 판교 현대백화점">
+          </div>
+          
+          <div class="input-field">
+            <label>🏷️ 주차 구역 (선택)</label>
+            <input type="text" id="zone" placeholder="예: B4 E3">
+          </div>
+          
+          <div class="input-field">
+            <label>📝 추가 설명 (선택)</label>
+            <input type="text" id="memo" placeholder="예: 5층 주차장">
+          </div>
+          
+          <button class="btn" onclick="saveParking()">위치 저장 🚗</button>
+        </div>
+      </div>
+      
+      <!-- 탭 2: 기록 -->
+      <div id="tab2" class="tab-content">
+        <h2 style="margin-bottom: 1rem;">📋 주차 기록</h2>
+        <div class="current-time-display">
+          ⏰ 현재 시간: <span id="current-time">00:00:00</span>
+        </div>
+        <div id="current-parking-banner"></div>
+        <div id="date-box-container"></div>
+      </div>
+      
+      <!-- 탭 3: 설정 -->
+      <div id="tab3" class="tab-content">
+        <div class="section">
+          <h2>⚙️ 설정</h2>
+          <div class="input-field">
+            <label>🚗 자동차 이름</label>
+            <input type="text" id="carName" value="붕붕이" onchange="saveName()">
+          </div>
+          
+          <div style="margin-top: 2rem;">
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">🎨 자동차 색상</h3>
+            <div class="color-grid" id="color-grid"></div>
+          </div>
+          
+          <div class="setting-box" style="margin-top: 2rem;">
+            <label>
+              <input type="checkbox" id="notif-toggle" onchange="toggleNotif()">
+              <div>
+                <div style="font-weight: 600; font-size: 14px;">🔔 1시간마다 알림</div>
+                <div style="font-size: 12px; color: #6B7280; margin-top: 4px;">주차한 위치와 경과 시간을 알려드립니다</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(0)">📸 위치 저장</button>
+      <button class="tab-btn" onclick="switchTab(1)">📋 주차기록</button>
+      <button class="tab-btn" onclick="switchTab(2)">⚙️ 설정</button>
+    </div>
+  </div>
+  
+  <div class="alert" id="alert"></div>
+  
+  <!-- 사진 확대 모달 -->
+  <div class="photo-modal" id="photoModal" onclick="if(event.target.id==='photoModal') closePhotoModal()">
+    <div class="photo-modal-content">
+      <img id="modalPhotoImg" src="" alt="확대 사진">
+      <button class="photo-modal-close" onclick="closePhotoModal()">✕</button>
+    </div>
+  </div>
+
+  <script>
+    let records = [];
+    let photoData = null;
+    const colors = ['#FF6B6B', '#FFA500', '#FFD700', '#00D084', '#0084FF', '#9D4EDD'];
+
+    function registerServiceWorker() {
+      // Service Worker는 HTTPS/localhost에서만 작동하므로 생략
+      return;
+    }
+
+    function init() {
+      try {
+        loadRecords();
+        loadSettings();
+        renderColorGrid();
+        updateFirstCarColor();
+        updateCurrentTime();
+        document.getElementById('photoInput').addEventListener('change', handlePhoto);
+        registerServiceWorker();
+        requestNotif();
+        setInterval(checkNotif, 60000);
+        setInterval(updateCurrentTime, 1000);
+        
+        if (records.length > 0) {
+          startApp();
+          switchTab(1);
+        }
+      } catch (err) {
+        console.error('Init error:', err);
+      }
+    }
+
+    function startApp() {
+      document.getElementById('first-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      localStorage.setItem('first-visit', 'false');
+    }
+
+    function compressImage(src, callback) {
+      try {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          
+          const maxWidth = 400;
+          const maxHeight = 400;
+          let width = img.width;
+          let height = img.height;
+          
+          if (width > height) {
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width = Math.round((width * maxHeight) / height);
+              height = maxHeight;
+            }
+          }
+          
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+          
+          const compressedData = canvas.toDataURL('image/jpeg', 0.6);
+          callback(compressedData);
+        };
+        img.src = src;
+      } catch (err) {
+        console.error('Compress image error:', err);
+        callback(src);
+      }
+    }
+
+    function handlePhoto(e) {
+      try {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            compressImage(evt.target.result, function(compressedData) {
+              photoData = compressedData;
+              document.getElementById('photo-preview').innerHTML = '<img src="' + photoData + '">';
+              showMsg('✅ 사진이 저장되었어요', 2000);
+            });
+          };
+          reader.readAsDataURL(file);
+        }
+      } catch (err) {
+        console.error('Photo error:', err);
+        showMsg('❌ 사진 처리 중 오류가 발생했습니다', 3000);
+      }
+    }
+
+    function saveParking() {
+      try {
+        if (!photoData) {
+          showMsg('❌ 사진을 먼저 촬영해주세요!', 3000);
+          return;
+        }
+        
+        records.unshift({
+          id: Date.now(),
+          photo: photoData,
+          location: document.getElementById('location').value || '위치 미지정',
+          zone: document.getElementById('zone').value,
+          memo: document.getElementById('memo').value,
+          time: new Date().toISOString()
+        });
+        
+        localStorage.setItem('parking-records', JSON.stringify(records));
+        photoData = null;
+        document.getElementById('photo-preview').innerHTML = '';
+        document.getElementById('location').value = '';
+        document.getElementById('zone').value = '';
+        document.getElementById('memo').value = '';
+        showMsg('✅ 주차 위치가 저장되었어요!', 2000);
+        
+        // 자동으로 주차기록 탭 열기
+        setTimeout(() => switchTab(1), 500);
+      } catch (err) {
+        console.error('Save error:', err);
+        showMsg('❌ 저장 중 오류가 발생했습니다', 3000);
+      }
+    }
+
+    function loadRecords() {
+      try {
+        const saved = localStorage.getItem('parking-records');
+        records = saved ? JSON.parse(saved) : [];
+      } catch (err) {
+        console.error('Load records error:', err);
+        records = [];
+      }
+    }
+
+    function getEmotion(timeStr) {
+      try {
+        const diff = Math.floor((Date.now() - new Date(timeStr)) / 60000);
+        const hours = Math.floor(diff / 60);
+        if (hours < 2) return '😊';
+        if (hours < 4) return '😢';
+        return '😴';
+      } catch (err) {
+        console.error('Get emotion error:', err);
+        return '😊';
+      }
+    }
+
+    function updateCurrentTime() {
+      try {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('current-time').textContent = hours + ':' + minutes + ':' + seconds;
+      } catch (err) {
+        console.error('Update current time error:', err);
+      }
+    }
+
+    function getParkingTimeInfo(timeStr) {
+      try {
+        const parkTime = new Date(timeStr);
+        const hours = String(parkTime.getHours()).padStart(2, '0');
+        const minutes = String(parkTime.getMinutes()).padStart(2, '0');
+        return hours + ':' + minutes;
+      } catch (err) {
+        console.error('Get parking time error:', err);
+        return '시간 미확인';
+      }
+    }
+
+    function getDetailedElapsedTime(timeStr) {
+      try {
+        const now = new Date();
+        const parkTime = new Date(timeStr);
+        const diffMs = now - parkTime;
+        const diffMinutes = Math.floor(diffMs / 60000);
+        
+        if (diffMinutes < 1) {
+          return '방금 전';
+        } else if (diffMinutes < 60) {
+          return diffMinutes + '분 전';
+        } else {
+          const hours = Math.floor(diffMinutes / 60);
+          const mins = diffMinutes % 60;
+          if (mins === 0) {
+            return hours + '시간 전';
+          } else {
+            return hours + '시간 ' + mins + '분 전';
+          }
+        }
+      } catch (err) {
+        console.error('Get elapsed time error:', err);
+        return '시간 미확인';
+      }
+    }
+
+    function renderCurrentParking() {
+      try {
+        const banner = document.getElementById('current-parking-banner');
+        
+        if (records.length === 0) {
+          banner.innerHTML = '<div class="current-parking-banner empty">📭 아직 주차한 기록이 없습니다</div>';
+          return;
+        }
+        
+        const rec = records[0];
+        const emotion = getEmotion(rec.time);
+        const parkingTime = getParkingTimeInfo(rec.time);
+        const elapsedTime = getDetailedElapsedTime(rec.time);
+        const mapUrl = 'https://maps.google.com/?q=' + encodeURIComponent(rec.location);
+        const isFound = rec.found ? true : false;
+        
+        let html = '<div class="current-parking-banner">';
+        html += '<div class="banner-title">🚗 현재 주차 위치</div>';
+        html += '<div class="banner-emotion">' + emotion + '</div>';
+        html += '<div class="banner-location">' + rec.location + '</div>';
+        html += '<div class="banner-zone">' + rec.zone + '</div>';
+        html += '<div class="banner-time">🕐 ' + parkingTime + ' | ' + elapsedTime + '</div>';
+        html += '<div class="banner-buttons">';
+        html += '<a href="' + mapUrl + '" target="_blank" class="banner-btn banner-btn-map">🗺️ 지도</a>';
+        
+        if (isFound) {
+          html += '<button class="banner-btn banner-btn-found completed" disabled>👉 찾음!</button>';
+        } else {
+          html += '<button class="banner-btn banner-btn-found" onclick="markAsFound(' + rec.id + ')">🔍 찾았어요!</button>';
+        }
+        
+        html += '</div>';
+        html += '</div>';
+        
+        banner.innerHTML = html;
+      } catch (err) {
+        console.error('Render current parking error:', err);
+      }
+    }
+
+    function renderRecords() {
+      try {
+        renderCurrentParking();
+        const container = document.getElementById('date-box-container');
+        const carColor = localStorage.getItem('car-color') || colors[0];
+        
+        const groupedByDate = {};
+        records.forEach(r => {
+          const date = new Date(r.time);
+          const dateKey = date.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+          if (!groupedByDate[dateKey]) {
+            groupedByDate[dateKey] = [];
+          }
+          groupedByDate[dateKey].push(r);
+        });
+        
+        let html = '';
+        Object.keys(groupedByDate).forEach(date => {
+          html += '<div class="date-box">';
+          html += '<div class="date-header">📅 ' + date + '</div>';
+          html += '<div class="records-in-date">';
+          
+          groupedByDate[date].forEach(r => {
+            const emotion = getEmotion(r.time);
+            const parkingTime = getParkingTimeInfo(r.time);
+            const elapsedTime = getDetailedElapsedTime(r.time);
+            
+            html += '<div class="record-item">';
+            html += '<div class="record-track">';
+            html += '<div class="parking-space"></div>';
+            html += '<div class="parking-space"></div>';
+            html += '<div class="parking-space active"></div>';
+            html += '<div class="parking-space"></div>';
+            html += '<div class="parking-space"></div>';
+            html += '<div class="record-car-emoji" onclick="showPhotoModal(\'' + r.photo.replace(/'/g, "\\'") + '\')">' + getCarSVG(carColor, 32) + '</div>';
+            html += '</div>';
+            html += '<div class="record-detail">';
+            html += '<div class="parking-time-info">🕐 주차: ' + parkingTime + '</div>';
+            html += '<div class="record-location">' + r.location + '</div>';
+            html += '<div class="record-zone">' + r.zone + '</div>';
+            html += '<div class="record-time">' + elapsedTime + ' ' + emotion + '</div>';
+            
+            if (r.found) {
+              html += '<button class="record-found-btn" style="background: #A78BFA; color: white;" disabled>👉 찾음!</button>';
+            } else {
+              html += '<button class="record-found-btn" onclick="markAsFound(' + r.id + ')">🔍 찾았어요!</button>';
+            }
+            
+            html += '<button class="record-delete" onclick="deleteRecord(' + r.id + ')">🗑️ 삭제</button>';
+            html += '</div></div>';
+          });
+          
+          html += '</div></div>';
+        });
+        
+        container.innerHTML = html;
+      } catch (err) {
+        console.error('Render records error:', err);
+      }
+    }
+
+    function deleteRecord(id) {
+      try {
+        records = records.filter(r => r.id !== id);
+        localStorage.setItem('parking-records', JSON.stringify(records));
+        renderRecords();
+        showMsg('✅ 삭제되었어요', 2000);
+      } catch (err) {
+        console.error('Delete error:', err);
+        showMsg('❌ 삭제 중 오류가 발생했습니다', 3000);
+      }
+    }
+
+    function markAsFound(id) {
+      try {
+        const record = records.find(r => r.id === id);
+        if (record) {
+          record.found = true;
+          localStorage.setItem('parking-records', JSON.stringify(records));
+          renderRecords();
+          showMsg('✅ 찾았어요! 기록이 보존됩니다', 2000);
+        }
+      } catch (err) {
+        console.error('Mark as found error:', err);
+        showMsg('❌ 처리 중 오류가 발생했습니다', 3000);
+      }
+    }
+
+    function renderColorGrid() {
+      try {
+        const grid = document.getElementById('color-grid');
+        const current = localStorage.getItem('car-color') || colors[0];
+        grid.innerHTML = colors.map(c => '<button class="color-btn ' + (c === current ? 'selected' : '') + '" onclick="setColor(\'' + c + '\')">' + getCarSVG(c, 40) + '</button>').join('');
+      } catch (err) {
+        console.error('Render color grid error:', err);
+      }
+    }
+
+    function getCarSVG(color, size) {
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto;"><ellipse cx="50" cy="60" rx="35" ry="15" fill="' + color + '" opacity="0.3"/><rect x="20" y="45" width="60" height="25" rx="8" fill="' + color + '"/><rect x="30" y="35" width="40" height="15" rx="6" fill="' + color + '"/><circle cx="30" cy="70" r="8" fill="#333"/><circle cx="70" cy="70" r="8" fill="#333"/><circle cx="32" cy="46" r="6" fill="white"/><circle cx="48" cy="46" r="6" fill="white"/><circle cx="32" cy="46" r="3.5" fill="#000"/><circle cx="48" cy="46" r="3.5" fill="#000"/><circle cx="33.5" cy="44" r="1.5" fill="white"/><circle cx="49.5" cy="44" r="1.5" fill="white"/><path d="M 38 54 Q 42 56 46 54" stroke="#333" stroke-width="1.5" fill="none"/></svg>';
+    }
+
+    function setColor(color) {
+      try {
+        localStorage.setItem('car-color', color);
+        renderColorGrid();
+        updateFirstCarColor();
+        showMsg('✅ 색상이 저장되었어요!', 2000);
+      } catch (err) {
+        console.error('Set color error:', err);
+      }
+    }
+
+    function switchTab(n) {
+      try {
+        document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
+        document.getElementById('tab' + (n + 1)).classList.add('active');
+        document.querySelectorAll('.tab-btn')[n].classList.add('active');
+        if (n === 1) renderRecords();
+      } catch (err) {
+        console.error('Switch tab error:', err);
+      }
+    }
+
+    function saveName() {
+      try {
+        localStorage.setItem('car-name', document.getElementById('carName').value);
+      } catch (err) {
+        console.error('Save name error:', err);
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const name = localStorage.getItem('car-name');
+        if (name) document.getElementById('carName').value = name;
+        document.getElementById('notif-toggle').checked = localStorage.getItem('notif-enabled') !== 'false';
+        
+        const firstVisit = localStorage.getItem('first-visit') !== 'false';
+        if (!firstVisit) {
+          document.getElementById('first-screen').classList.add('hidden');
+          document.getElementById('main-app').classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error('Load settings error:', err);
+      }
+    }
+
+    function updateFirstCarColor() {
+      try {
+        const carColor = localStorage.getItem('car-color') || colors[0];
+        document.getElementById('first-car').innerHTML = getCarSVG(carColor, 100);
+      } catch (err) {
+        console.error('Update first car color error:', err);
+      }
+    }
+
+    function toggleNotif() {
+      try {
+        const enabled = document.getElementById('notif-toggle').checked;
+        localStorage.setItem('notif-enabled', enabled);
+        if (enabled) {
+          requestNotif();
+          showMsg('✅ 푸시 알림이 활성화되었어요!', 2000);
+        } else {
+          showMsg('✅ 푸시 알림이 비활성화되었어요!', 2000);
+        }
+      } catch (err) {
+        console.error('Toggle notif error:', err);
+      }
+    }
+
+    function requestNotif() {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission();
+        }
+      } catch (err) {
+        console.error('Request notif error:', err);
+      }
+    }
+
+    function checkNotif() {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        if (localStorage.getItem('notif-enabled') === 'false' || records.length === 0) return;
+        
+        const lastTime = localStorage.getItem('last-notif');
+        const now = Date.now();
+        if (lastTime && (now - parseInt(lastTime)) < 3600000) return;
+        
+        const rec = records[0];
+        const mins = Math.floor((now - new Date(rec.time)) / 60000);
+        if (mins >= 60) {
+          const hours = Math.floor(mins / 60);
+          const loc = rec.location + (rec.zone ? ' ' + rec.zone : '');
+          
+          const body = hours + '시간 전에 주차한 위치입니다.\n📍 ' + loc + '\n\n저는 안전하게 기다리고 있습니다!';
+          
+          try {
+            new Notification('🚗 나 여기있어', {
+              body: body,
+              tag: 'parking-notification',
+              requireInteraction: true
+            });
+          } catch (err) {
+            console.log('Notification API not fully supported');
+          }
+          localStorage.setItem('last-notif', now);
+        }
+      } catch (err) {
+        console.error('Check notif error:', err);
+      }
+    }
+
+    function showPhotoModal(photoSrc) {
+      try {
+        document.getElementById('modalPhotoImg').src = photoSrc;
+        document.getElementById('photoModal').classList.add('active');
+      } catch (err) {
+        console.error('Show photo modal error:', err);
+      }
+    }
+
+    function closePhotoModal() {
+      try {
+        document.getElementById('photoModal').classList.remove('active');
+      } catch (err) {
+        console.error('Close photo modal error:', err);
+      }
+    }
+
+    function showMsg(msg, ms) {
+      try {
+        const alert = document.getElementById('alert');
+        alert.textContent = msg;
+        alert.style.display = 'block';
+        setTimeout(() => alert.style.display = 'none', ms);
+      } catch (err) {
+        console.error('Show message error:', err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
